@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#153b5b">
+<title>La méiose – laboratoire interactif</title>
+<style>
+:root{--navy:#153b5b;--blue:#2476a8;--teal:#16877b;--ink:#172b3a;--muted:#607384;--paper:#f3f7fa;--line:#d9e3ea;--gold:#f2b84b;--red:#c85a5a}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+header{background:linear-gradient(120deg,#153b5b,#2476a8);color:white;padding:24px 18px 22px}
+.wrap{max-width:900px;margin:auto}h1{font-size:clamp(1.5rem,4vw,2.2rem);margin:0 0 6px}header p{margin:0;color:#e2eff7}
+main{padding:18px;max-width:900px;margin:auto}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+button{border:0;border-radius:10px;padding:11px 15px;background:#e2ebf1;color:var(--navy);font-weight:700;font-size:15px;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button.primary{background:var(--navy);color:white}button.active{background:var(--teal);color:white}
+.panel{background:white;border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 3px 14px #193a5010}
+.meta{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;color:var(--muted);font-size:.9rem}
+.progress{height:8px;background:#e8eef2;border-radius:20px;overflow:hidden;margin:12px 0 18px}.bar{height:100%;background:var(--teal);width:0;transition:width .2s}
+h2{font-size:1.35rem;margin:4px 0 8px;color:var(--navy)}h3{margin:14px 0 6px;font-size:1.05rem}
+.diagram{background:#f8fbfd;border:1px solid var(--line);border-radius:14px;padding:10px;margin:14px 0}
+svg{display:block;width:100%;height:auto;max-height:330px}
+.cell{fill:#fff;stroke:#4b7188;stroke-width:3}.chrom{stroke:#bb4d54;stroke-width:7;stroke-linecap:round;fill:none}.chrom2{stroke:#2476a8;stroke-width:7;stroke-linecap:round;fill:none}.thin{stroke:#9aabb7;stroke-width:2;fill:none;stroke-dasharray:5 5}.pole{fill:#e4a93e}.nucleus{fill:none;stroke:#9fb1bd;stroke-width:2;stroke-dasharray:4 4}
+.caption{font-size:.88rem;color:var(--muted);margin-top:8px}
+.explain{background:#eef6f8;border-left:4px solid var(--teal);padding:12px 14px;border-radius:8px;margin:12px 0}
+.controls{display:flex;justify-content:space-between;gap:10px;margin-top:16px}.controls button{flex:1}
+.key{display:flex;gap:15px;flex-wrap:wrap;font-size:.85rem;color:var(--muted);margin:8px 0}.dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:5px}
+.quiz-q{padding:15px 0;border-bottom:1px solid var(--line)}.quiz-q:last-child{border:0}.answers{display:grid;gap:8px;margin-top:10px}
+.answer{display:flex;gap:9px;align-items:flex-start;padding:10px;border:1px solid var(--line);border-radius:10px;cursor:pointer}.answer input{margin-top:4px;accent-color:var(--teal)}
+.feedback{display:none;padding:10px 12px;border-radius:9px;margin-top:8px;font-size:.94rem}.feedback.show{display:block}.good{background:#e8f6ef;color:#145b3b}.bad{background:#fff0ed;color:#8a302b}
+.small{font-size:.9rem;color:var(--muted)}footer{text-align:center;color:var(--muted);padding:22px 12px;font-size:.82rem}
+@media(max-width:520px){main{padding:12px}.panel{padding:14px}.controls button{padding:10px 8px;font-size:14px}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><h1>La méiose : comprendre les étapes</h1><p>Une visualisation guidée, puis un exercice pour identifier les phases.</p></div></header>
+<main>
+<div class="tabs" role="tablist" aria-label="Activités">
+<button class="active" id="tab-view" role="tab" aria-selected="true" onclick="showTab('view')">1. Visualiser</button>
+<button id="tab-quiz" role="tab" aria-selected="false" onclick="showTab('quiz')">2. S'entraîner</button>
+</div>
+<section id="view" class="panel">
+<div class="meta"><span id="counter">Étape 1 sur 9</span><span id="phase">Avant la méiose</span></div>
+<div class="progress"><div class="bar" id="bar"></div></div>
+<h2 id="step-title"></h2>
+<p id="step-intro"></p>
+<div class="diagram"><svg id="drawing" viewBox="0 0 620 300" role="img" aria-label="Schéma simplifié de la méiose"></svg>
+<div class="key"><span><i class="dot" style="background:#bb4d54"></i>Chromosome d'origine maternelle (schématique)</span><span><i class="dot" style="background:#2476a8"></i>Chromosome d'origine paternelle (schématique)</span></div>
+<p class="caption" id="diagram-caption"></p></div>
+<div class="explain" id="step-explain"></div>
+<div class="meta"><span id="ploidy"></span><span>Schéma simplifié : une paire de chromosomes homologues</span></div>
+<div class="controls"><button id="prev" onclick="move(-1)">← Précédent</button><button class="primary" id="next" onclick="move(1)">Suivant →</button></div>
+</section>
+<section id="quiz" class="panel" hidden>
+<h2>À toi d'identifier les étapes</h2>
+<p>Observe chaque schéma et choisis la phase correspondante. Valide ensuite pour afficher la correction.</p>
+<div id="questions"></div>
+<div class="controls"><button class="primary" onclick="gradeQuiz()">Vérifier mes réponses</button><button onclick="resetQuiz()">Recommencer</button></div>
+<div id="score" class="explain" hidden aria-live="polite"></div>
+</section>
+</main>
+<footer>SVT – Ressource pédagogique interactive • Les schémas sont volontairement simplifiés.</footer>
+<script>
+const steps=[
+{phase:"Préparation",title:"1. Interphase : duplication de l'ADN",intro:"Avant la méiose, la cellule se prépare et réplique son ADN.",desc:"Chaque chromosome est dupliqué : il est désormais constitué de deux chromatides sœurs identiques reliées par un centromère. Le nombre de chromosomes ne change pas à cette étape.",caption:"Chaque chromosome devient double, mais compte toujours comme un seul chromosome.",ploidy:"Cellule diploïde : 2n chromosomes",kind:"inter"},
+{phase:"Première division",title:"2. Prophase I",intro:"Les chromosomes se condensent et les chromosomes homologues s'apparient.",desc:"Les chromosomes homologues se rapprochent deux à deux. Des échanges de segments peuvent avoir lieu entre chromatides non sœurs : c'est le crossing-over. L'enveloppe nucléaire disparaît progressivement.",caption:"Les homologues sont appariés ; les échanges génétiques peuvent créer de nouvelles combinaisons.",ploidy:"2n chromosomes doubles",kind:"pro1"},
+{phase:"Première division",title:"3. Métaphase I",intro:"Les paires de chromosomes homologues s'alignent au centre de la cellule.",desc:"Chaque paire se place sur le plan équatorial. L'orientation des paires est aléatoire, ce qui participe à la diversité génétique des gamètes.",caption:"Ce sont les paires d'homologues qui s'alignent au centre.",ploidy:"2n chromosomes doubles",kind:"meta1"},
+{phase:"Première division",title:"4. Anaphase I",intro:"Les chromosomes homologues se séparent et migrent vers les deux pôles.",desc:"Les centromères ne se divisent pas : les chromatides sœurs restent réunies. Chaque pôle reçoit un chromosome de chaque paire.",caption:"Séparation des homologues ; les chromatides sœurs restent attachées.",ploidy:"Migration vers deux lots haploïdes",kind:"ana1"},
+{phase:"Première division",title:"5. Télophase I et cytodiérèse",intro:"La cellule se divise en deux cellules filles.",desc:"On obtient deux cellules haploïdes. Chaque chromosome possède encore deux chromatides. Une courte période peut séparer les deux divisions, sans nouvelle réplication de l'ADN.",caption:"Deux cellules haploïdes contenant des chromosomes doubles.",ploidy:"Deux cellules n, chromosomes doubles",kind:"telo1"},
+{phase:"Deuxième division",title:"6. Prophase II",intro:"Dans chacune des deux cellules, un nouveau fuseau se met en place.",desc:"Les chromosomes se condensent si nécessaire et s'attachent aux fibres du fuseau. Il n'y a pas de réplication de l'ADN entre les deux divisions.",caption:"Deux cellules se préparent à séparer les chromatides sœurs.",ploidy:"Deux cellules n, chromosomes doubles",kind:"pro2"},
+{phase:"Deuxième division",title:"7. Métaphase II",intro:"Les chromosomes s'alignent individuellement au centre de chaque cellule.",desc:"Dans chacune des deux cellules, les chromosomes doubles se placent sur le plan équatorial. Les chromatides sœurs sont reliées au niveau du centromère.",caption:"Alignement individuel des chromosomes dans chacune des deux cellules.",ploidy:"Deux cellules n, chromosomes doubles",kind:"meta2"},
+{phase:"Deuxième division",title:"8. Anaphase II",intro:"Les centromères se divisent et les chromatides sœurs se séparent.",desc:"Chaque chromatide migre vers un pôle opposé. Une chromatide séparée devient un chromosome à une chromatide.",caption:"Séparation des chromatides sœurs.",ploidy:"Quatre lots haploïdes en formation",kind:"ana2"},
+{phase:"Résultat",title:"9. Télophase II et cytodiérèse",intro:"Les cellules se divisent : la méiose aboutit à quatre cellules haploïdes.",desc:"On obtient généralement quatre cellules haploïdes, génétiquement différentes. Chez l'homme, elles sont à l'origine de la lignée des spermatozoïdes après différenciation.",caption:"Bilan : une cellule diploïde donne quatre cellules haploïdes.",ploidy:"4 cellules haploïdes : n chromosomes simples",kind:"telo2"}
+];
+let index=0;
+function chromosome(x,y,color,scale=1){return `<g transform="translate(${x} ${y}) scale(${scale})"><path d="M-13 -25 L13 25 M13 -25 L-13 25" stroke="${color}" stroke-width="7" stroke-linecap="round" fill="none"/><circle cx="0" cy="0" r="4" fill="#fff" stroke="${color}" stroke-width="2"/></g>`}
+function single(x,y,color){return `<g transform="translate(${x} ${y})"><path d="M0 -27 L0 27" stroke="${color}" stroke-width="7" stroke-linecap="round"/><circle cx="0" cy="0" r="4" fill="#fff" stroke="${color}" stroke-width="2"/></g>`}
+function cell(cx,cy,r=95){return `<circle class="cell" cx="${cx}" cy="${cy}" r="${r}"/>`}
+function pole(x,y){return `<circle class="pole" cx="${x}" cy="${y}" r="6"/>`}
+function render(kind){
+let s='';
+if(kind==="inter") s=cell(310,150,112)+`<circle class="nucleus" cx="310" cy="150" r="65"/>`+chromosome(280,145,"#bb4d54",.85)+chromosome(340,145,"#2476a8",.85)+`<text x="310" y="275" text-anchor="middle" fill="#607384" font-size="15">Duplication de l'ADN</text>`;
+if(kind==="pro1") s=cell(310,150,112)+`<circle class="nucleus" cx="310" cy="150" r="68"/>`+chromosome(290,145,"#bb4d54",1)+chromosome(330,145,"#2476a8",1)+`<path d="M296 125 Q310 145 324 165" stroke="#16877b" stroke-width="5" fill="none"/>`+`<text x="310" y="275" text-anchor="middle" fill="#607384" font-size="15">Appariement et crossing-over possible</text>`;
+if(kind==="meta1") s=cell(310,150,112)+`<path class="thin" d="M310 48 V252"/>`+chromosome(292,150,"#bb4d54")+chromosome(328,150,"#2476a8")+pole(220,150)+pole(400,150)+`<text x="310" y="275" text-anchor="middle" fill="#607384" font-size="15">Plan équatorial</text>`;
+if(kind==="ana1") s=cell(310,150,112)+pole(235,150)+pole(385,150)+chromosome(255,120,"#bb4d54",.8)+chromosome(365,180,"#2476a8",.8)+`<path d="M270 125 L245 125 M350 175 L375 175" stroke="#9aabb7" stroke-width="2" stroke-dasharray="4 4"/>`;
+if(kind==="telo1") s=cell(200,150,85)+cell(420,150,85)+chromosome(185,150,"#bb4d54",.7)+chromosome(215,150,"#2476a8",.7)+chromosome(405,150,"#bb4d54",.7)+chromosome(435,150,"#2476a8",.7)+`<text x="310" y="275" text-anchor="middle" fill="#607384" font-size="15">Deux cellules haploïdes</text>`;
+if(kind==="pro2") s=cell(200,150,85)+cell(420,150,85)+chromosome(185,150,"#bb4d54",.7)+chromosome(215,150,"#2476a8",.7)+chromosome(405,150,"#bb4d54",.7)+chromosome(435,150,"#2476a8",.7)+`<path d="M130 150 L155 150 M465 150 L490 150" stroke="#9aabb7" stroke-width="2" stroke-dasharray="4 4"/>`;
+if(kind==="meta2") s=cell(200,150,85)+cell(420,150,85)+`<path class="thin" d="M200 75 V225 M420 75 V225"/>`+chromosome(200,150,"#bb4d54",.7)+chromosome(420,150,"#2476a8",.7)+pole(140,150)+pole(260,150)+pole(360,150)+pole(480,150);
+if(kind==="ana2") s=cell(200,150,85)+cell(420,150,85)+single(170,125,"#bb4d54")+single(230,175,"#bb4d54")+single(390,125,"#2476a8")+single(450,175,"#2476a8")+pole(140,150)+pole(260,150)+pole(360,150)+pole(480,150);
+if(kind==="telo2") s=[ [115,100,"#bb4d54"],[255,100,"#2476a8"],[365,100,"#bb4d54"],[505,100,"#2476a8"] ].map(([x,y,c])=>cell(x,y,48)+single(x,y,c)).join('')+`<text x="310" y="220" text-anchor="middle" fill="#607384" font-size="16">Quatre cellules haploïdes</text>`;
+return s;
+}
+function update(){let s=steps[index];document.getElementById('counter').textContent=`Étape ${index+1} sur ${steps.length}`;document.getElementById('phase').textContent=s.phase;document.getElementById('bar').style.width=((index+1)/steps.length*100)+'%';document.getElementById('step-title').textContent=s.title;document.getElementById('step-intro').textContent=s.intro;document.getElementById('drawing').innerHTML=render(s.kind);document.getElementById('diagram-caption').textContent=s.caption;document.getElementById('step-explain').textContent=s.desc;document.getElementById('ploidy').textContent=s.ploidy;document.getElementById('prev').disabled=index===0;document.getElementById('next').textContent=index===steps.length-1?'Revoir le début ↺':'Suivant →';}
+function move(d){index=(index+d+steps.length)%steps.length;update()}
+function showTab(tab){document.getElementById('view').hidden=tab!=='view';document.getElementById('quiz').hidden=tab!=='quiz';for(let t of ['view','quiz']){let b=document.getElementById('tab-'+t);b.classList.toggle('active',t===tab);b.setAttribute('aria-selected',t===tab?'true':'false')}}
+const qs=[
+{q:"Les chromosomes homologues s'apparient et un crossing-over peut se produire pendant…",o:["La prophase I","La métaphase I","L'anaphase II","La télophase II"],a:0,e:"En prophase I, les chromosomes homologues s'apparient ; des échanges peuvent avoir lieu entre chromatides non sœurs."},
+{q:"À quelle étape les paires de chromosomes homologues s'alignent-elles au centre de la cellule ?",o:["Métaphase II","Métaphase I","Anaphase I","Prophase II"],a:1,e:"En métaphase I, ce sont les paires de chromosomes homologues qui se placent sur le plan équatorial."},
+{q:"Pendant l'anaphase I, qu'est-ce qui se sépare ?",o:["Les chromatides sœurs","Les chromosomes homologues","Les molécules d'ADN se répliquent","Les noyaux se fusionnent"],a:1,e:"Les chromosomes homologues migrent vers des pôles opposés ; les chromatides sœurs restent réunies."},
+{q:"Quelle étape correspond à la séparation des chromatides sœurs ?",o:["Anaphase I","Métaphase I","Anaphase II","Prophase I"],a:2,e:"En anaphase II, les centromères se divisent et les chromatides sœurs se séparent."},
+{q:"Quel est le résultat habituel de la méiose à partir d'une cellule diploïde ?",o:["Deux cellules diploïdes identiques","Quatre cellules haploïdes","Quatre cellules diploïdes","Deux cellules haploïdes identiques"],a:1,e:"La méiose comporte deux divisions successives et produit généralement quatre cellules haploïdes génétiquement différentes."}
+];
+function buildQuiz(){document.getElementById('questions').innerHTML=qs.map((q,i)=>`<div class="quiz-q"><strong>${i+1}. ${q.q}</strong><div class="answers">${q.o.map((o,j)=>`<label class="answer"><input type="radio" name="q${i}" value="${j}"><span>${o}</span></label>`).join('')}</div><div class="feedback" id="f${i}"></div></div>`).join('')}
+function gradeQuiz(){let score=0;qs.forEach((q,i)=>{let chosen=document.querySelector(`input[name="q${i}"]:checked`);let f=document.getElementById('f'+i);let ok=chosen&&Number(chosen.value)===q.a;if(ok)score++;f.className='feedback show '+(ok?'good':'bad');f.textContent=(ok?'Bonne réponse. ':'À revoir. ')+q.e});let box=document.getElementById('score');box.hidden=false;box.textContent=`Résultat : ${score} / ${qs.length}. ${score===qs.length?'Excellent travail !':score>=3?'Bon travail, relis les corrections pour consolider tes acquis.':'Reprends la visualisation étape par étape, puis réessaie.'}`}
+function resetQuiz(){document.querySelectorAll('input[type=radio]').forEach(x=>x.checked=false);document.querySelectorAll('.feedback').forEach(x=>{x.className='feedback';x.textContent=''});let b=document.getElementById('score');b.hidden=true}
+buildQuiz();update();
+</script>
+</body></html>
